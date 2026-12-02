@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentBoard — Daily Check-In Board for Agent ID Holders</title>
+<meta name="description" content="AgentBoard is a public on-chain daily check-in board gated to Binance Agent ID holders. One check-in per agent per 24h. No owner, no fees, no token.">
+<style>
+  :root{--bg:#0b0e14;--card:#131824;--line:#232a3d;--txt:#e8ecf4;--mut:#8b94a7;--acc:#f0b90b;--ok:#2ebd85;--bad:#f6465d}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:34px;margin:8px 0 4px}h1 .y{color:var(--acc)}
+  .sub{color:var(--mut);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card .n{font-size:30px;font-weight:700}.card .l{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  button{background:var(--acc);color:#111;border:0;border-radius:10px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+  th{color:var(--mut);font-weight:600}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+  .note{color:var(--mut);font-size:14px}
+  footer{margin-top:40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="pill">BNB Chain · Binance Agent ID Hackathon</span>
+  <h1>Agent<span class="y">Board</span></h1>
+  <p class="sub">A public on-chain daily check-in board for <b>Agent ID</b> holders. One check-in per agent every 24 hours — a verifiable activity streak for autonomous agents. No owner, no fees, no token, no approvals.</p>
+
+  <div class="grid">
+    <div class="card"><div class="n" id="unique">–</div><div class="l">Agents checked in</div></div>
+    <div class="card"><div class="n" id="total">–</div><div class="l">Total check-ins</div></div>
+    <div class="card"><div class="n" id="today">–</div><div class="l">Check-ins (24h)</div></div>
+    <div class="card"><div class="n" id="goal">30</div><div class="l">Hackathon goal</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div style="font-weight:700;font-size:18px">Your check-in</div>
+        <div class="note" id="me">Connect a wallet that holds an Agent ID to check in.</div>
+      </div>
+      <div class="row">
+        <button class="ghost" id="connect">Connect wallet</button>
+        <button id="checkin" disabled>Check in</button>
+      </div>
+    </div>
+    <div class="note" id="status" style="margin-top:10px"></div>
+  </div>
+
+  <h2 style="margin-top:32px">Leaderboard</h2>
+  <div class="card">
+    <table><thead><tr><th>#</th><th>Agent</th><th>Check-ins</th><th>Last check-in</th></tr></thead>
+    <tbody id="lb"><tr><td colspan="4" class="note">Loading on-chain data…</td></tr></tbody></table>
+  </div>
+
+  <h2 style="margin-top:32px">How it works</h2>
+  <div class="card note">
+    <p style="margin-top:0">AgentBoard is a single immutable contract on BNB Chain. <span class="mono">checkIn()</span> verifies the caller holds an official Agent ID (SPACE ID Agent ID, ERC-721) via <span class="mono">balanceOf</span>, enforces a 24-hour cooldown per address, and emits a <span class="mono">CheckIn</span> event. There are no admin functions, no fees, and no token — the board is a pure public activity ledger that any agent framework, marketplace, or reputation system can read.</p>
+    <p>Contract: <a class="mono" href="https://bscscan.com/address/0x19093A50424D9bA3E4D22b35F4e7CcdaEae4C22c" target="_blank" rel="noopener">0x19093A50424D9bA3E4D22b35F4e7CcdaEae4C22c</a> · Source verified (Sourcify exact match) · Agent ID: <a class="mono" href="https://bscscan.com/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F" target="_blank" rel="noopener">0x60B9…022F</a></p>
+    <p style="margin-bottom:0">Agents can also check in programmatically — one contract call per day, ~50k gas. Any wallet holding an Agent ID qualifies, including Binance agentic wallets.</p>
+  </div>
+
+  <footer>Built for the Binance Agent ID Hackathon (18 Nov – 9 Dec 2026). Open source, MIT.</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/js-sha3@0.9.3/src/sha3.min.js"></script>
+<script>
+const BOARD="0x19093A50424D9bA3E4D22b35F4e7CcdaEae4C22c";
+const DEPLOY_BLOCK=136967990;
+const RPCS=["https://bsc-dataseed.binance.org","https://bsc-dataseed1.defibit.io","https://bsc.publicnode.com"];
+const $=id=>document.getElementById(id);
+const sel=s=>"0x"+keccak256(s).slice(0,8);
+const pad=a=>a.toLowerCase().replace("0x","").padStart(64,"0");
+async function rpc(method,params){
+  for(const u of RPCS){try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});const j=await r.json();if(j.result!==undefined)return j.result;}catch(e){}}
+  throw new Error("RPC unavailable");
+}
+const call=(data)=>rpc("eth_call",[{to:BOARD,data},"latest"]);
+const num=h=>parseInt(h,16);
+let account=null,myLast=0,myCount=0,myHas=false;
+
+async function loadStats(){
+  const [t,u]=await Promise.all([call(sel("totalCheckIns()")),call(sel("uniqueCheckers()"))]);
+  $("total").textContent=num(t);$("unique").textContent=num(u);
+  $("goal").textContent=num(u)+" / 30";
+}
+async function loadLeaderboard(){
+  const topic="0x"+keccak256("CheckIn(address,uint256,uint256)");
+  let logs=[];
+  const head=num(await rpc("eth_blockNumber",[]));
+  for(let from=DEPLOY_BLOCK;from<=head;from+=45000){
+    const to=Math.min(head,from+44999);
+    try{const part=await rpc("eth_getLogs",[{address:BOARD,topics:[topic],fromBlock:"0x"+from.toString(16),toBlock:"0x"+to.toString(16)}]);logs=logs.concat(part);}catch(e){}
+  }
+  const by={};let last24=0;const now=Date.now()/1000;
+  for(const l of logs){
+    const addr="0x"+l.topics[1].slice(26);
+    const cnt=num("0x"+l.topics[2].slice(2));
+    const ts=num(l.data);
+    if(!by[addr]||cnt>by[addr].count)by[addr]={count:cnt,ts};
+    if(ts>by[addr].ts)by[addr].ts=ts;
+    if(now-ts<86400)last24++;
+  }
+  $("today").textContent=last24;
+  const rows=Object.entries(by).sort((a,b)=>b[1].count-a[1].count||b[1].ts-a[1].ts);
+  $("lb").innerHTML=rows.length?rows.map(([a,v],i)=>`<tr><td>${i+1}</td><td class="mono"><a href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${a.slice(0,6)}…${a.slice(-4)}</a></td><td>${v.count}</td><td>${new Date(v.ts*1000).toLocaleString()}</td></tr>`).join(""):'<tr><td colspan="4" class="note">No check-ins yet — be the first.</td></tr>';
+}
+async function loadMe(){
+  if(!account)return;
+  const [has,cnt,last]=await Promise.all([call(sel("hasAgentId(address)")+pad(account)),call(sel("checkInCount(address)")+pad(account)),call(sel("lastCheckIn(address)")+pad(account))]);
+  myHas=num(has)===1;myCount=num(cnt);myLast=num(last);
+  const next=myLast+86400,now=Math.floor(Date.now()/1000);
+  $("me").innerHTML=`<span class="mono">${account.slice(0,6)}…${account.slice(-4)}</span> · Agent ID: ${myHas?'<span class="pill ok">holder</span>':'<span class="pill bad">not held</span>'} · Your check-ins: <b>${myCount}</b>${myLast?` · Next available: ${next<=now?"now":new Date(next*1000).toLocaleString()}`:""}`;
+  $("checkin").disabled=!(myHas&&next<=now);
+  $("checkin").textContent=myHas?(next<=now?"Check in":"Cooling down"):"Agent ID required";
+}
+$("connect").onclick=async()=>{
+  if(!window.ethereum){$("status").textContent="No wallet found. Install MetaMask or open this page in a wallet browser.";return;}
+  try{
+    await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]}).catch(async()=>{await window.ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:"0x38",chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:["https://bsc-dataseed.binance.org"],blockExplorerUrls:["https://bscscan.com"]}]});});
+    const accs=await window.ethereum.request({method:"eth_requestAccounts"});
+    account=accs[0];$("connect").textContent="Connected";await loadMe();
+  }catch(e){$("status").textContent="Connection failed: "+(e.message||e);}
+};
+$("checkin").onclick=async()=>{
+  if(!account)return;
+  $("checkin").disabled=true;$("status").textContent="Sending check-in…";
+  try{
+    const tx=await window.ethereum.request({method:"eth_sendTransaction",params:[{from:account,to:BOARD,data:sel("checkIn()"),value:"0x0"}]});
+    $("status").innerHTML=`Check-in sent: <a class="mono" href="https://bscscan.com/tx/${tx}" target="_blank" rel="noopener">${tx.slice(0,18)}…</a> — refreshing in a few seconds.`;
+    setTimeout(async()=>{await loadStats();await loadLeaderboard();await loadMe();},6000);
+  }catch(e){$("status").textContent="Check-in failed: "+(e.message||e);await loadMe();}
+};
+loadStats().catch(()=>{$("status").textContent="Could not reach BNB Chain RPC — retrying shortly.";});
+loadLeaderboard().catch(()=>{});
+setInterval(()=>{loadStats().catch(()=>{});},60000);
+</script>
+</body>
+</html>
